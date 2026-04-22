@@ -1,14 +1,37 @@
 version: '3.8'
 
 services:
-  web:
+
+  # ─── Nginx: Eingangs-Proxy ────────────────────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:80"        # Webseite  → http://localhost:8080
+    volumes:
+      - ./public:/var/www/html          # Document Root
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php
+      - node
+    restart: unless-stopped
+
+  # ─── PHP-FPM: PHP-Interpreter ─────────────────────────────────────────────
+  php:
+    image: php:8.3-fpm
+    volumes:
+      - ./public:/var/www/html          # selber Document Root wie Nginx
+    restart: unless-stopped
+
+  # ─── Node.js / Express: API + LiveReload ──────────────────────────────────
+  node:
     build: .
     ports:
-      - "3000:3000"
-      - "35729:35729"
+      - "3000:3000"      # Express direkt erreichbar (optional)
+      - "35729:35729"    # LiveReload WebSocket
     volumes:
       - .:/app
       - /app/node_modules
     environment:
       - NODE_ENV=development
       - DEBUG=*
+    restart: unless-stopped
